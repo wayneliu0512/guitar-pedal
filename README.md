@@ -1,56 +1,60 @@
-# Brit 800：即時吉他音箱模擬
+# Guitar pedal: Omni Drive and Brit 800
 
-把吉他訊號從錄音介面送進來，即時模擬整台音箱的電路與箱體，再從錄音介面送出。
+Two standalone macOS apps that process a guitar in real time through an audio interface.
 
-| 程式內名稱 | 依據 | 特色 | 旋鈕 |
+- **Omni Drive**: an overdrive and reverb pedal that goes in front of a real guitar amp. See [pedal/README.md](pedal/README.md).
+- **Brit 800**: a guitar amp simulator that models the whole amp circuit and the cabinet. Described below. Its interface is in Traditional Chinese; the button names are given in brackets.
+
+## Build (Mac)
+Needs the Command Line Tools and cmake. Run `./build_mac.command`. The first run downloads JUCE 9.0.7. Both apps end up in `dist/`.
+
+# Brit 800: real-time guitar amp simulator
+
+The guitar signal comes in from the audio interface, goes through a simulation of the amp circuit and cabinet, and goes back out through the interface.
+
+| Name in the app | Based on | Character | Knobs |
 |---|---|---|---|
-| Brit 800 | Marshall JCM800 2203，100W，4×EL34 | 經典英式搖滾 | Presence、Bass、Middle、Treble、Master、Pre-amp |
-| Deluxe 22 | Fender Deluxe Reverb AB763（Vibrato 聲道，不含殘響與顫音），2×6V6 | 乾淨、圓潤 | Volume、Treble、Bass |
-| Top Boost 30 | Vox AC30 Top Boost，4×EL84 | 清亮、鈴聲般的高頻 | Volume、Treble、Bass、Cut |
-| Dual Recto | Mesa/Boogie Dual Rectifier 紅色聲道 Modern，4×6L6，矽整流 | 厚重高增益 | Master、Presence、Bass、Mid、Treble、Gain |
+| Brit 800 | Marshall JCM800 2203, 100 W, 4×EL34 | Classic British rock | Presence, Bass, Middle, Treble, Master, Pre-amp |
+| Deluxe 22 | Fender Deluxe Reverb AB763 (Vibrato channel, without reverb and tremolo), 2×6V6 | Clean and round | Volume, Treble, Bass |
+| Top Boost 30 | Vox AC30 Top Boost, 4×EL84 | Bright, chiming highs | Volume, Treble, Bass, Cut |
+| Dual Recto | Mesa/Boogie Dual Rectifier, red channel, Modern, 4×6L6, silicon rectifier | Heavy high gain | Master, Presence, Bass, Mid, Treble, Gain |
 
-Deluxe 與 AC30 真機沒有主音量，音量開大就會破音，響度請用「輸出音量」調整。每款會各自記住旋鈕、輸出音量與箱體。
+The real Deluxe and AC30 have no master volume, so they break up as you turn the volume up. Set loudness with the output volume control (輸出音量). Each amp remembers its own knobs, output volume and cabinet.
 
-## 殘響
-| 種類 | 做法 | 長度範圍 |
+## Reverb
+| Type | Method | Length |
 |---|---|---|
-| Spring | 三條彈簧的色散延遲迴圈，單聲道，有彈跳感 | 0.8–4.5 秒 |
-| Plate | Dattorro（JAES 1997）殘響槽，立體聲 | 0.5–5 秒 |
-| Hall | 早期反射加 16 線回授延遲網路，立體聲 | 1–8 秒 |
+| Spring | Dispersive delay loops for three springs, mono, with a bouncy feel | 0.8–4.5 s |
+| Plate | Dattorro (JAES 1997) reverb tank, stereo | 0.5–5 s |
+| Hall | Early reflections plus a 16-line feedback delay network, stereo | 1–8 s |
 
-四款音箱都能用，接在箱體之後。原音直接輸出，殘響另外加上，所以不增加延遲。混合量與長度依種類各自記住。這三種是演算法殘響，不是特定機種的複製。
+All four amps can use the reverb, which sits after the cabinet. The dry signal is output directly and the reverb is added to it, so it adds no latency. Mix and length are remembered per type. These are algorithmic reverbs, not copies of specific units.
 
-## 使用
-1. 吉他插 iD4 的 D.I. 孔。增益從最小開始（最小時 12 dBu = 0 dBFS，此時「輸入微調 0 dB」最接近真機的輸入電壓）。如果加大介面增益 X dB，就把「輸入微調」調成 −X dB。
-2. 在 iD4 把監聽混音轉到電腦（DAW）側，避免同時聽到未處理的原音。
-3. 開啟 `dist/Brit 800.app`，允許麥克風權限，按「開始發聲」。
-4. 預設 48 kHz、緩衝 32 點。有爆音就在「音訊設定」把緩衝調到 64。
-5. 「測量延遲」：用線把 Line Out 1 接回 D.I. 孔，可測出真實往返延遲。
+## Use
+1. Plug the guitar into the D.I. jack of the iD4. Start with the gain at minimum (there, 12 dBu = 0 dBFS, and input trim (輸入微調) at 0 dB is closest to the input voltage of the real amp). If you raise the interface gain by X dB, set the input trim to −X dB.
+2. Turn the iD4 monitor mix to the computer (DAW) side so that you do not also hear the unprocessed guitar.
+3. Open `dist/Brit 800.app`, allow microphone access and press start (開始發聲).
+4. The default is 48 kHz with a 32-sample buffer. If you hear crackles, raise the buffer to 64 in audio setup (音訊設定).
+5. Measure latency (測量延遲): connect Line Out 1 back to the D.I. jack with a cable to measure the real round-trip latency.
 
-## 建置（Mac）
-需要 Command Line Tools 與 cmake，執行 `./build_mac.command`。首次會下載 JUCE 9.0.7。
-
-## 程式結構
-| 檔案 | 內容 |
+## Code layout
+| File | Contents |
 |---|---|
-| `dsp/Amps.h` | 四款音箱的電路元件數值與接法：前級、音色網路、倒相、功率管、輸出變壓器、喇叭負載、負回授、電源下垂 |
-| `dsp/Nodal.h` | 非線性電路求解器（梯形積分 + Newton） |
-| `dsp/Tubes.h` | 12AX7（Dempwolf & Zölzer, DAFx-11）、功率管與 12AT7（Koren）真空管方程式 |
-| `dsp/Oversampler.h` / `Cabinet.h` | 低延遲超取樣／零延遲箱體卷積 |
-| `dsp/Reverb.h` | Spring、Plate、Hall 殘響 |
-| `dsp/Engine.h` | 訊號鏈、噪音閘、旋鈕平滑、保護 |
-| `app/Main.cpp` | 介面與音訊裝置 |
-| `tests/` | 穩定性／效能測試、ngspice 對照、試聽檔產生器 |
+| `dsp/Amps.h` | Component values and wiring of the four amps: preamp, tone stack, phase inverter, power tubes, output transformer, speaker load, negative feedback, supply sag |
+| `dsp/Nodal.h` | Nonlinear circuit solver (trapezoidal integration + Newton) |
+| `dsp/Tubes.h` | Tube equations for the 12AX7 (Dempwolf & Zölzer, DAFx-11) and for the power tubes and 12AT7 (Koren) |
+| `dsp/Oversampler.h` / `Cabinet.h` | Low-latency oversampling / zero-latency cabinet convolution |
+| `dsp/Reverb.h` | Spring, Plate and Hall reverb |
+| `dsp/Engine.h` | Signal chain, noise gate, knob smoothing, protection |
+| `app/Main.cpp` | Interface and audio device |
+| `tests/` | Stability and performance tests, ngspice comparison, demo renderers |
 
-## 準確度
-- 接法與數值來源：2203 依 Marshall 原廠線路圖；Deluxe Reverb 依 Fender AB763 線路圖；AC30 依 Vox OS/065 與 OS/010 線路圖；Dual Rectifier 依流傳的重繪線路圖，可信度較前三款低。
-- `tests/spice_compare.py`（2203）與 `tests/spice_amps.py`（其他三款）：另外撰寫 ngspice 網表跑同一份電路，15 種情境逐點比對，喇叭端波形誤差都在 -36 dB 以下。這證明求解器正確，不代表元件模型和真機完全相同。
-- `tests/op_check.cpp`：靜態電壓對照線路圖標示值，並列出各款功率與運算量。Deluxe 部分電壓比圖面高約 5 到 15%，AC30 輸出約 40 W（標稱 30 W，此處為破音後數值）。
-- `tests/spec_check.cpp` 對照 Marshall 1981 年規格表：10% 失真時約 165 W（規格 170 W）；115 W 時失真約 6%（規格 4%）；Middle 9.5 dB（9.5）、Treble 31 dB（35）、Bass 16 dB（15）、Presence 7.2 dB（6）；全開靈敏度 0.23 mV（0.15）。旋鈕範圍受其他旋鈕位置影響，規格表未註明條件，此處取最接近的條件。
-- 線路圖沒有標示的部分（輸出變壓器、喇叭阻抗、電源內阻、偏壓）用典型值。箱體是合成響應。尚未與真機錄音比對。
+## Accuracy
+- Sources for the wiring and values: the 2203 follows the original Marshall schematic; the Deluxe Reverb follows the Fender AB763 schematic; the AC30 follows Vox schematics OS/065 and OS/010; the Dual Rectifier follows redrawn schematics in circulation and is less certain than the other three.
+- `tests/spice_compare.py` (2203) and `tests/spice_amps.py` (the other three) run the same circuits from separately written ngspice netlists and compare them sample by sample in 15 cases. The error of the waveform at the speaker is below −36 dB in every case. This shows that the solver is right, not that the component models match a real amp exactly.
+- `tests/op_check.cpp` compares the idle voltages with those marked on the schematics, and lists the power and processing load of each amp. Some Deluxe voltages are about 5 to 15% above the schematic. The AC30 puts out about 40 W (rated 30 W; this figure is after breakup).
+- `tests/spec_check.cpp` compares with the 1981 Marshall spec sheet: about 165 W at 10% distortion (spec 170 W); about 6% distortion at 115 W (spec 4%); Middle 9.5 dB (9.5), Treble 31 dB (35), Bass 16 dB (15), Presence 7.2 dB (6); sensitivity with everything up 0.23 mV (0.15). The range of each knob depends on the other knobs and the spec sheet does not give the conditions, so the closest ones were used.
+- Parts that the schematics do not specify (output transformer, speaker impedance, supply resistance, bias) use typical values. The cabinets are synthesized responses. Nothing has been compared with recordings of real amps yet.
 
-## Omni Drive（破音與殘響）
-接在真實音箱前面用的另一個程式，說明見 `pedal/README.md`。
-
-## 授權
-使用 JUCE（AGPLv3／商業雙授權）。自己使用沒問題；若要散布程式，需以 AGPLv3 公開原始碼或取得 JUCE 授權。文中品牌與型號為各所有人之商標，本程式與其無關。
+# License
+The apps use JUCE (AGPLv3 / commercial dual license). Personal use is fine. To distribute the apps, you must publish the source under AGPLv3 or get a JUCE license. The pedal lettering comes from OFL fonts; their licenses are in `assets/`. Brands and model names are trademarks of their owners, and these apps are not affiliated with them.

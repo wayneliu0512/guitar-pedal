@@ -109,7 +109,8 @@ public:
         A.onDevice=[this]{ if(auto x=A.dm.createStateXml()) props.setValue("audio",x.get()); measured.clear(); };
         setSize(art::W,art::H); RuntimePermissions::request(RuntimePermissions::recordAudio,[this](bool ok){ allowed=ok; initDevice(); }); startTimerHz(30); }
     ~MainView() override { stopTimer(); A.onDevice=nullptr; A.stop(); setLookAndFeel(nullptr); }
-    bool keyPressed(const KeyPress&k) override { const auto c=CharacterFunctions::toLowerCase(k.getTextCharacter()); if(k==KeyPress::spaceKey) fx.triggerClick(); else if(k==KeyPress('f',ModifierKeys::commandModifier|ModifierKeys::ctrlModifier,0)) fullScreen(!isFull()); else if(k.getModifiers().isCommandDown()) return false; else if(c=='r') rv.triggerClick(); else if(c=='m'){ if(!A.muted||(allowed&&usingID4())) mute.triggerClick(); else alert=Time::getMillisecondCounter()+6000; }   // 沒接 iD4 時不從快速鍵發聲，以免內建麥克風和喇叭嘯叫
+    bool keyPressed(const KeyPress&k) override { const auto tc=k.getTextCharacter(); const auto c=CharacterFunctions::toLowerCase(tc>0&&tc<128?tc:(juce_wchar)k.getKeyCode());   // 注音輸入法時改看按鍵本身
+        if(k==KeyPress::spaceKey) fx.triggerClick(); else if(k==KeyPress('f',ModifierKeys::commandModifier|ModifierKeys::ctrlModifier,0)) fullScreen(!isFull()); else if(k.getModifiers().isCommandDown()) return false; else if(c=='r') rv.triggerClick(); else if(c=='m'){ if(!A.muted||(allowed&&usingID4())) mute.triggerClick(); else alert=Time::getMillisecondCounter()+6000; }   // 沒接 iD4 時不從快速鍵發聲，以免內建麥克風和喇叭嘯叫
          else if(c=='h') openTray(!tray.isVisible()); else if(c=='f') fullScreen(!isFull()); else if(k==KeyPress::escapeKey){ if(drawer.isVisible()) more.triggerClick(); else if(tray.isVisible()) openTray(false); else if(isFull()) fullScreen(false); else return false; } else return false; return true; }
     void mouseDown(const MouseEvent&) override { if(drawer.isVisible()) more.triggerClick(); }
     void paint(Graphics&g) override { using namespace art; const float pw=.22f+.78f*lpow,d=ldrv*pw,r=lrev*pw,l=.30f+.70f*lev;
@@ -170,7 +171,7 @@ private:
 };
 class App : public JUCEApplication {
 public:
-    const String getApplicationName() override { return "Omni Drive"; } const String getApplicationVersion() override { return "0.4.1"; } bool moreThanOneInstanceAllowed() override { return false; }
+    const String getApplicationName() override { return "Omni Drive"; } const String getApplicationVersion() override { return "0.4.2"; } bool moreThanOneInstanceAllowed() override { return false; }
     void initialise(const String&) override { PropertiesFile::Options o; o.applicationName="OmniDrive"; o.filenameSuffix="settings"; o.osxLibrarySubFolder="Application Support"; o.folderName="OmniDrive"; o.millisecondsBeforeSaving=1000; props=std::make_unique<PropertiesFile>(o); win=std::make_unique<Win>(*props); }
     void shutdown() override { win.reset(); props.reset(); } void systemRequestedQuit() override { quit(); }
 private:

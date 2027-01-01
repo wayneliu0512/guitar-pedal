@@ -49,12 +49,19 @@ if(BUILD_APP)
     JUCE_APPLICATION_NAME_STRING="Brit 800" JUCE_APPLICATION_VERSION_STRING="0.3.0")
   target_link_libraries(Brit800 PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
     juce::juce_recommended_config_flags)
-  juce_add_gui_app(OmniDrive PRODUCT_NAME "Omni Drive" BUNDLE_ID "dev.guitarpedal.omnidrive" VERSION 0.4.1
+  juce_add_gui_app(OmniDrive PRODUCT_NAME "Omni Drive" BUNDLE_ID "dev.guitarpedal.omnidrive" VERSION 0.4.2
+    ICON_BIG "${CMAKE_SOURCE_DIR}/assets/icon.png"
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Omni Drive needs the audio interface input to process your guitar in real time.")
   target_sources(OmniDrive PRIVATE app/Drive.cpp)
   target_compile_definitions(OmniDrive PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0
-    JUCE_APPLICATION_NAME_STRING="Omni Drive" JUCE_APPLICATION_VERSION_STRING="0.4.1")
+    JUCE_APPLICATION_NAME_STRING="Omni Drive" JUCE_APPLICATION_VERSION_STRING="0.4.2")
   target_link_libraries(OmniDrive PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
     juce::juce_recommended_config_flags)
+  option(BUILD_ICON_TOOL "建置圖示產生器（tools/icon.cpp）" OFF)
+  if(BUILD_ICON_TOOL)
+    juce_add_console_app(make_icon)
+    target_sources(make_icon PRIVATE tools/icon.cpp)
+    target_link_libraries(make_icon PRIVATE dsp juce::juce_gui_basics)
+  endif()
 endif()

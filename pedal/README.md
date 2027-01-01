@@ -1,44 +1,45 @@
-# Omni Drive：接在 Vox AC4 前面的破音與殘響
+# Omni Drive: overdrive and reverb in front of a Vox AC4
 
-訊號：吉他 → iD4 D.I. → MacBook（Omni Drive）→ iD4 Line Out 1 → AC4 的吉他輸入孔。
-只做破音與殘響，沒有音箱與箱體模擬，那部分由 AC4 真機負責。
+Signal: guitar → iD4 D.I. → MacBook (Omni Drive) → iD4 Line Out 1 → guitar input of the AC4.
+It does overdrive and reverb only. There is no amp or cabinet simulation, because the real AC4 does that part.
 
-## 接線
-- 線材：iD4 背面 Line Out 1（左）→ AC4 INPUT。建議中間加一顆被動式 re-amp box（有隔離變壓器），能把平衡線路訊號轉成吉他的準位與高阻抗，也能切斷接地迴路的嗡聲。Audient 官方也建議 re-amp 時使用。
-- 想先試：可用一般 TS 導線直接接。iD4 滿刻度 12 dBu（約 4.4 V 峰值），比吉他大，但程式預設把輸出限制在 2.5 V 以下。風險主要是突然很大聲，不是燒壞音箱。
-- 只能接 AC4 的「INPUT」。絕對不要把 AC4 的喇叭輸出接到 iD4，也不要讓 AC4 在沒接喇叭時開機。
-- AC4 有功率衰減開關的款式（例如 AC4TV），在家可切到小功率，比較容易推出真空管破音。
-- 有嗡聲時先拔掉 MacBook 充電器、只用電池；如果嗡聲消失，就是接地迴路，用 re-amp box 解決。
-- 系統音效也會從 iD4 送進 AC4。到「系統設定 > 聲音」把輸出改成 MacBook 喇叭。
+## Wiring
+- Cable: iD4 rear Line Out 1 (left) → AC4 INPUT. A passive re-amp box in between is recommended. It has an isolation transformer, turns the balanced line signal into the level and high impedance of a guitar, and breaks the ground loop that causes hum. Audient also recommends one for re-amping.
+- To try it first, a plain TS cable works. The iD4 reaches 12 dBu at full scale (about 4.4 V peak), which is more than a guitar, but the app limits its output to 2.5 V by default. The main risk is a sudden loud sound, not a damaged amp.
+- Connect to the INPUT of the AC4 only. Never connect the AC4 speaker output to the iD4, and never switch the AC4 on without a speaker connected.
+- If your AC4 has a power attenuator (the AC4TV, for example), the low setting makes tube breakup easier to reach at home.
+- If it hums, first unplug the MacBook charger and run on battery. If the hum goes away it is a ground loop, which a re-amp box fixes.
+- System sounds also go through the iD4 into the AC4. Set the output to the MacBook speakers in System Settings > Sound.
 
-## 第一次使用
-1. AC4 音量轉到 0。iD4 D.I. 增益最小，監聽混音轉到電腦（DAW）側。
-2. 先不接吉他和 AC4。用一條導線，一頭插 iD4 背面 Line Out 1，另一頭插 iD4 正面 D.I. 孔，音量大旋鈕轉到最大，按 H 展開控制列，到「Settings」按「Calibrate + latency」。程式會量出真實往返延遲，並讓關掉破音時的音量等於吉他直插。用 re-amp box 時不要用這個功能，改用 re-amp box 的旋鈕，讓關掉破音時聽起來和直插一樣大聲。
-3. 先把線從 D.I. 孔拔掉（否則發聲時會嘯叫），再接回 AC4 與吉他，把踏板上的 POWER 撥桿往上打開，再慢慢開 AC4 音量。
+## First use
+1. Turn the AC4 volume to 0. Set the iD4 D.I. gain to minimum and the monitor mix to the computer (DAW) side.
+2. Leave the guitar and the AC4 unplugged. Plug one end of a cable into Line Out 1 on the back of the iD4 and the other end into the D.I. jack on the front, and turn the big volume knob to maximum. Press H to open the control tray, then press "Calibrate + latency" in Settings. The app measures the real round-trip latency and sets the level so that, with the drive off, it matches a guitar plugged straight in. Do not use this with a re-amp box. Use the knob on the re-amp box instead, and set it so that the sound with the drive off is as loud as plugging straight in.
+3. Unplug the cable from the D.I. jack first (otherwise it feeds back when the sound comes on). Reconnect the AC4 and the guitar, flip the POWER toggle on the pedal up, then slowly raise the AC4 volume.
 
-預設 96 kHz、緩衝 32 點。有爆音就把緩衝調到 64。空白鍵可開關破音。
+The default is 96 kHz with a 32-sample buffer. If you hear crackles, raise the buffer to 64.
 
-## 破音：SL Drive
-Xotic SL Drive，依 Aion FX 逆向線路圖 v1.1（2023-11-27）逐件建立。上方四個按鈕對應原機內部 DIP 開關的原廠建議設定：Super Bass、Lead/Bass、Super Lead、Super Lead+。原機運放型號被磨掉，這裡用 JRC4558（Aion FX 的推測）；輸出 JFET 隨耦級視為增益 1。
+## Overdrive: SL Drive
+The Xotic SL Drive, built part by part from the Aion FX traced schematic v1.1 (2023-11-27). The selector on the left gives the four factory-recommended settings of the DIP switches inside the original: Super Bass, Lead / Bass, Super Lead and Super Lead+. The op-amp marking on the original is sanded off, so this uses a JRC4558 (the guess made by Aion FX). The output JFET follower is treated as unity gain.
 
-DRIVE 從 0 轉到 2 時音量會明顯變大，這是原電路的特性；先調 DRIVE，再用 LEVEL 調音量。LEVEL 5 約等於原音音量，往上最多 +20 dB，用來把 AC4 推進破音。
+The volume rises clearly as DRIVE goes from 0 to 2. That is how the original circuit behaves, so set DRIVE first, then the volume with LEVEL. LEVEL 5 is about as loud as the dry guitar, and it can add up to 20 dB more to push the AC4 into breakup.
 
-空白鍵（關閉破音）只關破音，殘響照常。
+The drive footswitch (Space) turns off only the drive. The reverb keeps working.
 
-## 殘響
-Spring、Plate、Hall，演算法與 Brit 800 相同（`dsp/Reverb.h`），接在破音之後、並聯加入，原音不會延遲。AC4 是單聲道，所以左右聲道混成一路。混合與長度依種類各自記住。
+## Reverb
+Spring, Plate and Hall, with the same algorithms as Brit 800 (`dsp/Reverb.h`). The reverb comes after the drive and is mixed in parallel, so the dry signal is not delayed. The AC4 is mono, so left and right are summed. Mix and length are remembered per type.
 
-殘響在 AC4 前面，AC4 本身推到破音時，尾音會一起被壓縮和破掉而變糊。想要乾淨的殘響，就讓 AC4 保持乾淨、破音交給 SL Drive。
+The reverb sits in front of the AC4. When the AC4 itself is breaking up, it compresses and distorts the reverb tail too, which makes it muddy. For a clear reverb, keep the AC4 clean and let the SL Drive do the distortion.
 
-## 驗證
-- `tests/drive_test.cpp`：穩定性、混疊、殘響、響度、延遲、輸出電壓上限。程式運算本身的延遲在 96 kHz 為 0.05 ms。
-- `tests/drive_spice.py`：與 ngspice 跑同一份電路，16 種情境波形誤差都低於 −75 dB。這證明求解正確，不代表和任何一顆真實踏板相同。
-- `tests/drive_demo.cpp`：用 AC30 模型暫代 AC4 產生試聽檔。
-- 尚未做：iD4 實機延遲、接 AC4 的實際聽感。
+## Interface
+- Normally only the pedal is visible. The control tray at the bottom (Presets, meters, Settings, Full screen) opens with H, or with the small arrow that appears when the mouse moves. Messages that need your attention appear briefly at the bottom.
+- POWER toggle: up for sound, down for mute. The app always starts muted.
+- Keys: Space drive, R reverb, M power, H control tray, F full screen, Esc close or leave.
+- `app/PedalArt.h` draws the table, enclosure, knobs and footswitches with per-pixel lighting and no image files. The layout uses a 960×664 coordinate system that `Stage` scales, and the table fills the window.
+- `app/Lettering.h` holds the outlines of the panel lettering (Racing Sans One and Barlow Semi Condensed; the OFL licenses are in `assets/`).
+- `assets/icon.png` is the app icon, made by `tools/icon.cpp` (configure with `-DBUILD_ICON_TOOL=ON` and build `make_icon`).
 
-## 介面（0.4.1，全英文）
-- `app/PedalArt.h`：桌面、外殼、旋鈕、腳踏開關都由程式逐像素打光，沒有圖片素材；版面座標以 960×664 為基準，由 `Stage` 等比例放大，桌面鋪滿視窗。
-- `app/Lettering.h`：面板字樣的外框資料（Racing Sans One、Barlow Semi Condensed，OFL 授權文字在 `assets/`）。
-- 平常只顯示踏板。底部控制列（Presets、電平、Settings、Full screen）按 H 或滑鼠移動後出現的小箭頭展開；需要處理的訊息會在底部短暫浮出。
-- POWER 撥桿：往上發聲，往下靜音，開啟 App 時一律靜音。
-- 快速鍵：空白鍵開關破音、R 開關殘響、M 電源、H 控制列、F 全螢幕、Esc 收起或離開。
+## Checks
+- `tests/drive_test.cpp`: stability, aliasing, reverb, loudness, latency and the output voltage limit. The processing itself adds 0.05 ms at 96 kHz.
+- `tests/drive_spice.py`: runs the same circuit in ngspice. The waveform error is below −75 dB in all 16 cases. This shows that the solver is right, not that it matches any particular real pedal.
+- `tests/drive_demo.cpp`: renders demos with the AC30 model standing in for the AC4.
+- Not done yet: the measured latency through the iD4, and how it sounds into a real AC4.
