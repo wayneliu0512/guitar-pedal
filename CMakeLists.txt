@@ -49,12 +49,12 @@ if(BUILD_APP)
     JUCE_APPLICATION_NAME_STRING="Brit 800" JUCE_APPLICATION_VERSION_STRING="0.3.0")
   target_link_libraries(Brit800 PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
     juce::juce_recommended_config_flags)
-  juce_add_gui_app(OmniDrive PRODUCT_NAME "Omni Drive" BUNDLE_ID "dev.guitarpedal.omnidrive" VERSION 0.3.0
+  juce_add_gui_app(OmniDrive PRODUCT_NAME "Omni Drive" BUNDLE_ID "dev.guitarpedal.omnidrive" VERSION 0.4.0
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "需要存取錄音介面的輸入，才能即時處理你的吉他訊號。")
   target_sources(OmniDrive PRIVATE app/Drive.cpp)
   target_compile_definitions(OmniDrive PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0
-    JUCE_APPLICATION_NAME_STRING="Omni Drive" JUCE_APPLICATION_VERSION_STRING="0.3.0")
+    JUCE_APPLICATION_NAME_STRING="Omni Drive" JUCE_APPLICATION_VERSION_STRING="0.4.0")
   target_link_libraries(OmniDrive PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
     juce::juce_recommended_config_flags)
 endif()

@@ -35,3 +35,8 @@ Spring、Plate、Hall，演算法與 Brit 800 相同（`dsp/Reverb.h`），接�
 - `tests/drive_spice.py`：與 ngspice 跑同一份電路，16 種情境波形誤差都低於 −75 dB。這證明求解正確，不代表和任何一顆真實踏板相同。
 - `tests/drive_demo.cpp`：用 AC30 模型暫代 AC4 產生試聽檔。
 - 尚未做：iD4 實機延遲、接 AC4 的實際聽感。
+
+## 介面（0.4.0）
+- `app/PedalArt.h`：桌面、外殼、旋鈕、腳踏開關都由程式逐像素打光，沒有圖片素材；版面座標以 960×664 為基準，由 `Stage` 等比例放大，桌面鋪滿視窗。
+- `app/Lettering.h`：面板字樣的外框資料（Racing Sans One、Barlow Semi Condensed，OFL 授權文字在 `assets/`）。
+- 快速鍵：空白鍵開關破音、R 開關殘響、F 全螢幕、Esc 離開。
