@@ -9,8 +9,11 @@ if [ -d "$CLT_CXX" ] && [ ! -e "$CLT_CXX/algorithm" ] && [ -e "$SDK_CXX/algorith
   export CPLUS_INCLUDE_PATH="$SDK_CXX" OBJCPLUS_INCLUDE_PATH="$SDK_CXX"
 fi
 cmake -B build -DCMAKE_BUILD_TYPE=Release "$@"
-cmake --build build --parallel 6 --target Brit800 engine_test reverb_test demo
-APP="$(find build/Brit800_artefacts -name 'Brit 800.app' -maxdepth 3 | head -1)"
-mkdir -p dist && ditto "$APP" "dist/Brit 800.app"
-codesign --force --deep -s - "dist/Brit 800.app"
-echo "完成：$(pwd)/dist/Brit 800.app"
+cmake --build build --parallel 6 --target Brit800 OmniDrive engine_test reverb_test demo drive_test
+mkdir -p dist
+for N in "Brit800:Brit 800" "OmniDrive:Omni Drive"; do
+  APP="$(find "build/${N%%:*}_artefacts" -name "${N##*:}.app" -maxdepth 3 | head -1)"
+  ditto "$APP" "dist/${N##*:}.app"
+  codesign --force --deep -s - "dist/${N##*:}.app"
+  echo "完成：$(pwd)/dist/${N##*:}.app"
+done

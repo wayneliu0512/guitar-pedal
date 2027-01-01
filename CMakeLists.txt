@@ -22,12 +22,15 @@ add_executable(render tests/render.cpp)
 add_executable(demo tests/demo.cpp)
 add_executable(reverb_test tests/reverb_test.cpp)
 add_executable(op_check tests/op_check.cpp)
-foreach(t engine_test render demo op_check reverb_test)
+add_executable(drive_test tests/drive_test.cpp)
+add_executable(drive_demo tests/drive_demo.cpp)
+foreach(t engine_test render demo op_check reverb_test drive_test drive_demo)
   target_link_libraries(${t} PRIVATE dsp)
 endforeach()
 enable_testing()
 add_test(NAME engine COMMAND engine_test)
 add_test(NAME reverb COMMAND reverb_test)
+add_test(NAME drive COMMAND drive_test)
 
 option(BUILD_APP "建置圖形介面程式" ON)
 if(BUILD_APP)
@@ -45,5 +48,13 @@ if(BUILD_APP)
   target_compile_definitions(Brit800 PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_APPLICATION_NAME_STRING="Brit 800" JUCE_APPLICATION_VERSION_STRING="0.3.0")
   target_link_libraries(Brit800 PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
+    juce::juce_recommended_config_flags)
+  juce_add_gui_app(OmniDrive PRODUCT_NAME "Omni Drive" BUNDLE_ID "dev.guitarpedal.omnidrive" VERSION 0.1.0
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "需要存取錄音介面的輸入，才能即時處理你的吉他訊號。")
+  target_sources(OmniDrive PRIVATE app/Drive.cpp)
+  target_compile_definitions(OmniDrive PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_APPLICATION_NAME_STRING="Omni Drive" JUCE_APPLICATION_VERSION_STRING="0.1.0")
+  target_link_libraries(OmniDrive PRIVATE dsp juce::juce_audio_utils juce::juce_audio_devices juce::juce_audio_formats juce::juce_gui_basics
     juce::juce_recommended_config_flags)
 endif()
