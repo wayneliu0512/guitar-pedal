@@ -1,4 +1,4 @@
-// Omni Drive：接在真實音箱前面的萬用破音（獨立程式）
+// Omni Drive：接在真實音箱前面的破音與殘響（獨立程式）
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "pedal/Drive.h"
 using namespace juce; using namespace drv;
@@ -59,44 +59,52 @@ struct Meter : Component { float v=0,hold=0; String name; void set(float pk){ v=
 
 
 // ---------------------------------------------------------------- 主畫面
-struct VoiceDef{ const char*name; const char*tip; uint32 hi,lo; };
-static const VoiceDef kV[]={{"SMOOTH","溫暖、中頻突出；推真空管音箱最自然",0xff6fae7c,0xff3f7a50},{"OPEN","低增益、保留撥弦動態與原本音色",0xff7fa9d6,0xff4a78ab},{"STACK","高增益、硬削波；接近推爆的英式音箱",0xffe2a45c,0xffb26f2c},{"SL DRIVE","Xotic SL Drive 原電路；Marshall Super Lead 風味",0xffd9d2c0,0xffa59b84}};
-static const char*kMode[]={"SUPER BASS","LEAD / BASS","SUPER LEAD","SUPER LEAD+"}; static const char*kModeTip="SL Drive 內部 DIP 開關的四種原廠設定，越右邊增益越高";
-static const char*kN[]={"DRIVE","BODY","TONE","LEVEL"}; static const char*kTip[]={"破音量","進入破音前的低頻量；雙線圈轉小較緊實，單線圈轉大較厚","亮度","輸出音量；5 約等於原音，再往上就是把 AC4 推進破音"};
-struct Preset{ const char*name; int voice; double k[kKnobs]; };
-static const Preset kP[]={{"單線圈：藍調邊緣破音",kOpen,{3.5,6.5,5.5,5.5}},{"單線圈：加厚主奏",kSmooth,{6.5,6.5,5.5,6}},{"雙線圈：搖滾節奏",kStack,{3.5,4,5.5,5.5}},{"雙線圈：高增益主奏",kStack,{7,4.5,4.5,5.5}},{"SL：Super Lead 搖滾",kSL,{4.5,6.67,6,5.5}},{"SL：Super Bass 厚實",kSL,{6,0,6,5.5}},{"雙線圈：緊實推進",kSmooth,{3.5,2,6,6.5}},{"乾淨增壓（推 AC4 破音）",kOpen,{0,5,7,7.5}}};
+struct ModeDef{ const char*name; const char*tip; };
+static const ModeDef kM[kModes]={{"SUPER BASS","低頻多、較暗，增益最低；雙線圈不會糊"},{"LEAD / BASS","介於兩者之間"},{"SUPER LEAD","較亮、增益較高；經典 Marshall 搖滾"},{"SUPER LEAD+","增益最高，高頻收斂；適合主奏"}};
+static const char*kN[]={"DRIVE","TONE","LEVEL"}; static const char*kTip[]={"破音量。0 到 2 之間音量也會明顯變大，建議先調 DRIVE 再調 LEVEL","亮度","輸出音量；5 約等於原音，再往上就是把 AC4 推進破音"};
+static const int kSlotKey[]={0,2,3};   // 沿用 0.2.0 存下的 SL Drive 旋鈕
+struct Preset{ const char*name; int mode; double k[kKnobs]; };
+static const Preset kP[]={{"單線圈：藍調微破音",kSuperLead,{1.5,6,5.5}},{"單線圈：主奏",kSuperLeadPlus,{5,6,5}},{"雙線圈：搖滾節奏",kSuperLead,{3.5,6,5}},{"雙線圈：厚實節奏",kSuperBass,{6,6,5}},{"雙線圈：高增益主奏",kSuperLeadPlus,{7.5,5,5}},{"推 AC4 破音（低 DRIVE）",kLeadBass,{0.5,7,8}}};
 class MainView : public Component, Timer {
 public:
     explicit MainView(PropertiesFile&p):props(p){ setLookAndFeel(&look); auto&q=A.engine.prm;
-        for(int v=0;v<kVoices;v++) for(int i=0;i<kKnobs;i++) q.knob[v][i]=(float)props.getDoubleValue(key(v,i),q.knob[v][i]);
-        for(int i=0;i<kKnobs;i++){ auto&s=knob[i]; s.setSliderStyle(Slider::RotaryVerticalDrag); s.setTextBoxStyle(Slider::NoTextBox,true,0,0); s.setRange(0,10,.05); s.setWantsKeyboardFocus(true); s.setTitle(kN[i]); s.setTooltip(U(kTip[i])); s.onValueChange=[this,i]{ const float v=(float)knob[i].getValue()/10; A.engine.prm.knob[voice][i]=v; props.setValue(key(voice,i),v); if(i==kBody) bodyLabel(); }; addAndMakeVisible(s); label(kl[i],kN[i],15,col::ink,Justification::centred,true); }
-        for(int v=0;v<kVoices;v++){ auto&b=vb[v]; btn(b,kV[v].name); b.setRadioGroupId(7); b.setClickingTogglesState(true); b.setTooltip(U(kV[v].tip)); b.setConnectedEdges((v?Button::ConnectedOnLeft:0)|(v<kVoices-1?Button::ConnectedOnRight:0)); b.onClick=[this,v]{ if(vb[v].getToggleState()) select(v); }; }
+        for(int i=0;i<kKnobs;i++){ q.knob[i]=(float)props.getDoubleValue(key(i),q.knob[i]); auto&s=knob[i]; s.setSliderStyle(Slider::RotaryVerticalDrag); s.setTextBoxStyle(Slider::NoTextBox,true,0,0); s.setRange(0,10,.05); s.setValue(q.knob[i]*10,dontSendNotification); s.setWantsKeyboardFocus(true); s.setTitle(kN[i]); s.setTooltip(U(kTip[i])); s.onValueChange=[this,i]{ const float v=(float)knob[i].getValue()/10; A.engine.prm.knob[i]=v; props.setValue(key(i),v); }; addAndMakeVisible(s); label(kl[i],kN[i],15,col::ink,Justification::centred,true); }
+        group(mb,kModes,7,[](int i){ return String(kM[i].name); },[this](int i){ selectMode(i); }); for(int i=0;i<kModes;i++) mb[i].setTooltip(U(kM[i].tip));
+        static const char*rn[]={"關","Spring","Plate","Hall"}; group(rb,rev::kTypes,8,[](int i){ return U(rn[i]); },[this](int i){ selectRev(i); });
+        for(int i=1;i<rev::kTypes;i++){ q.revMix[i]=(float)props.getDoubleValue("revMix"+String(i),q.revMix[i]); q.revDecay[i]=(float)props.getDoubleValue("revDec"+String(i),q.revDecay[i]); }
+        for(auto*s:{&revMix,&revDec}){ s->setSliderStyle(Slider::LinearHorizontal); s->setTextBoxStyle(Slider::TextBoxRight,false,60,24); addAndMakeVisible(*s); }
+        revMix.setRange(0,100,1); revMix.setTextValueSuffix(" %"); revMix.setDoubleClickReturnValue(true,35); revMix.onValueChange=[this]{ if(!revT) return; const float v=(float)revMix.getValue()/100; A.engine.prm.revMix[revT]=v; props.setValue("revMix"+String(revT),v); };
+        revDec.setRange(0,1,.01); revDec.setDoubleClickReturnValue(true,.4); revDec.textFromValueFunction=[this](double v){ return String(rev::seconds(jmax(1,revT),(float)v),1)+" s"; }; revDec.valueFromTextFunction=[this](const String&t){ const int k=jmax(1,revT); return jlimit(0.,1.,std::log(jmax(.01,t.getDoubleValue())/rev::kMinT[k])/std::log(rev::kMaxT[k]/rev::kMinT[k])); }; revDec.onValueChange=[this]{ if(!revT) return; A.engine.prm.revDecay[revT]=(float)revDec.getValue(); props.setValue("revDec"+String(revT),revDec.getValue()); };
+        label(l4,"REVERB",14,col::gold,Justification::centredLeft,true); label(l5,U("混合"),14,col::dim); label(l6,U("長度"),14,col::dim);
         lin(trim,"inTrim",-40,20,0," dB",q.inTrimDb); lin(cal,"outCal",-24,24,0," dB",q.outCalDb); lin(gate,"gateDb",-90,-40,-66," dB",q.gateDb);
-        trim.setTooltip(U("iD4 的 D.I. 增益轉到最小時保持 0。如果加大介面增益 X dB，這裡就設成 −X dB。")); cal.setTooltip(U("讓「旁通」時送進音箱的電壓和吉他直插相同。用「校正」自動設定。"));
+        trim.setTooltip(U("iD4 的 D.I. 增益轉到最小時保持 0。如果加大介面增益 X dB，這裡就設成 −X dB。")); cal.setTooltip(U("讓關掉破音時送進音箱的電壓和吉他直插相同。用「校正」自動設定。"));
         gateOn.setButtonText(U("噪音閘")); gateOn.setToggleState(props.getBoolValue("gateOn",false),dontSendNotification); q.gate=gateOn.getToggleState(); gateOn.onClick=[this]{ A.engine.prm.gate=gateOn.getToggleState(); props.setValue("gateOn",gateOn.getToggleState()); }; addAndMakeVisible(gateOn);
         label(l1,U("吉他輸入"),14,col::dim); label(l2,U("輸入微調"),14,col::dim); label(l3,U("輸出校正"),14,col::dim); label(title,"OMNI DRIVE",24,col::gold,Justification::centredLeft,true); label(desc,"",15,col::ink,Justification::centred); label(status,"",14,col::text); label(hint,"",14,col::warn); hint.setJustificationType(Justification::topLeft);
         inSel.addItem(U("輸入 1（麥克風／線路）"),1); inSel.addItem(U("輸入 2（iD4 的 D.I. 樂器孔）"),2); inSel.setSelectedId(props.getIntValue("inCh",2),dontSendNotification); A.inputCh=inSel.getSelectedId()-1; inSel.onChange=[this]{ A.inputCh=inSel.getSelectedId()-1; props.setValue("inCh",inSel.getSelectedId()); }; addAndMakeVisible(inSel);
-        int id=1; for(auto&x:kP) preset.addItem(U(x.name),id++); preset.setTextWhenNothingSelected(U("音色範本…")); preset.onChange=[this]{ const int k=preset.getSelectedId()-1; if(k<0) return; vb[kP[k].voice].setToggleState(true,dontSendNotification); select(kP[k].voice); for(int i=0;i<kKnobs;i++) knob[i].setValue(kP[k].k[i],sendNotificationSync); }; addAndMakeVisible(preset);
+        int id=1; for(auto&x:kP) preset.addItem(U(x.name),id++); preset.setTextWhenNothingSelected(U("音色範本…")); preset.onChange=[this]{ const int k=preset.getSelectedId()-1; if(k<0) return; selectMode(kP[k].mode); for(int i=0;i<kKnobs;i++) knob[i].setValue(kP[k].k[i],sendNotificationSync); }; addAndMakeVisible(preset);
         btn(mute,U("開始發聲")); mute.setClickingTogglesState(true); mute.onClick=[this]{ A.muted=!mute.getToggleState(); mute.setButtonText(mute.getToggleState()?U("靜音"):U("開始發聲")); };
-        btn(byp,U("旁通（空白鍵）")); byp.setClickingTogglesState(true); byp.onClick=[this]{ A.engine.prm.bypass=byp.getToggleState(); repaint(); };
+        btn(byp,U("關閉破音（空白鍵）")); byp.setClickingTogglesState(true); byp.setTooltip(U("只關破音，殘響不受影響")); byp.onClick=[this]{ A.engine.prm.bypass=byp.getToggleState(); repaint(); };
         btn(setup,U("音訊設定")); setup.onClick=[this]{ openSetup(); }; btn(meas,U("校正與測延遲")); meas.onClick=[this]{ measure(); };
-        for(auto*b:{&mute,&byp,&setup,&meas}) b->setWantsKeyboardFocus(false); for(auto&b:vb) b.setWantsKeyboardFocus(false);
+        for(auto*b:{&mute,&byp,&setup,&meas}) b->setWantsKeyboardFocus(false);
         mi.name=U("輸入"); mo.name=U("輸出"); addAndMakeVisible(mi); addAndMakeVisible(mo); setWantsKeyboardFocus(true);
-        voice=jlimit(0,kVoices-1,props.getIntValue("voice",0)); vb[voice].setToggleState(true,dontSendNotification); select(voice); A.onDevice=[this]{ if(auto x=A.dm.createStateXml()) props.setValue("audio",x.get()); measured.clear(); };
-        setSize(760,560); RuntimePermissions::request(RuntimePermissions::recordAudio,[this](bool ok){ allowed=ok; initDevice(); }); startTimerHz(30); }
+        selectMode(jlimit(0,kModes-1,props.getIntValue("mode",jlimit(0,3,roundToInt(props.getDoubleValue("v3.k1",.667)*3))))); selectRev(jlimit(0,rev::kTypes-1,props.getIntValue("revType",0)));
+        A.onDevice=[this]{ if(auto x=A.dm.createStateXml()) props.setValue("audio",x.get()); measured.clear(); };
+        setSize(760,618); RuntimePermissions::request(RuntimePermissions::recordAudio,[this](bool ok){ allowed=ok; initDevice(); }); startTimerHz(30); }
     ~MainView() override { stopTimer(); A.onDevice=nullptr; A.stop(); setLookAndFeel(nullptr); }
     bool keyPressed(const KeyPress&k) override { if(k==KeyPress::spaceKey){ byp.triggerClick(); return true; } return false; }
-    void paint(Graphics&g) override { g.fillAll(col::tolex); Rectangle<float> r(16,104,(float)getWidth()-32,250); g.setGradientFill(ColourGradient(Colour(kV[voice].hi),0,r.getY(),Colour(kV[voice].lo),0,r.getBottom(),false)); g.fillRoundedRectangle(r,8); g.setColour(Colours::black.withAlpha(.5f)); g.drawRoundedRectangle(r,8,1.5f);
-        const Point<float> c((float)getWidth()-38,124); g.setColour(byp.getToggleState()?Colour(0xff4a1512):Colour(0xffff4a3a)); g.fillEllipse(Rectangle<float>(12,12).withCentre(c)); g.setColour(Colours::black); g.drawEllipse(Rectangle<float>(12,12).withCentre(c),1.5f); g.setColour(col::panel); g.fillRoundedRectangle(16,364,(float)getWidth()-32,126,6); }
+    void paint(Graphics&g) override { g.fillAll(col::tolex); Rectangle<float> r(16,104,(float)getWidth()-32,250); g.setGradientFill(ColourGradient(Colour(0xffd9d2c0),0,r.getY(),Colour(0xffa59b84),0,r.getBottom(),false)); g.fillRoundedRectangle(r,8); g.setColour(Colours::black.withAlpha(.5f)); g.drawRoundedRectangle(r,8,1.5f);
+        const Point<float> c((float)getWidth()-38,124); g.setColour(byp.getToggleState()?Colour(0xff4a1512):Colour(0xffff4a3a)); g.fillEllipse(Rectangle<float>(12,12).withCentre(c)); g.setColour(Colours::black); g.drawEllipse(Rectangle<float>(12,12).withCentre(c),1.5f); g.setColour(col::panel); g.fillRoundedRectangle(16,364,(float)getWidth()-32,48,6); g.fillRoundedRectangle(16,422,(float)getWidth()-32,126,6); }
     void resized() override { title.setBounds(16,14,170,34); preset.setBounds(190,16,210,30); setup.setBounds(652,16,92,30); meas.setBounds(524,16,120,30); mute.setBounds(408,16,108,30);
-        for(int v=0;v<kVoices;v++) vb[v].setBounds(16+v*138,58,138,36); byp.setBounds(584,58,160,36); desc.setBounds(60,110,getWidth()-120,26);
+        for(int v=0;v<kModes;v++) mb[v].setBounds(16+v*138,58,138,36); byp.setBounds(584,58,160,36); desc.setBounds(60,110,getWidth()-120,26);
         const int w=(getWidth()-48)/kKnobs; for(int i=0;i<kKnobs;i++){ knob[i].setBounds(24+i*w,138,w,182); kl[i].setBounds(24+i*w,322,w,24); }
-        auto row=[](int x,int y,Component&l,Component&c){ l.setBounds(x,y,84,28); c.setBounds(x+84,y,258,28); }; row(28,374,l1,inSel); row(28,412,l2,trim); row(390,374,gateOn,gate); row(390,412,l3,cal); mi.setBounds(28,452,342,28); mo.setBounds(390,452,342,28); status.setBounds(18,496,getWidth()-36,22); hint.setBounds(18,518,getWidth()-36,38); }
+        l4.setBounds(28,373,72,30); for(int i=0;i<rev::kTypes;i++) rb[i].setBounds(102+i*62,373,62,30); l5.setBounds(362,373,38,30); revMix.setBounds(400,373,148,30); l6.setBounds(554,373,38,30); revDec.setBounds(592,373,144,30);
+        auto row=[](int x,int y,Component&l,Component&c){ l.setBounds(x,y,84,28); c.setBounds(x+84,y,258,28); }; row(28,432,l1,inSel); row(28,470,l2,trim); row(390,432,gateOn,gate); row(390,470,l3,cal); mi.setBounds(28,510,342,28); mo.setBounds(390,510,342,28); status.setBounds(18,554,getWidth()-36,22); hint.setBounds(18,576,getWidth()-36,38); }
 private:
-    PropertiesFile&props; Look look; Audio A; Slider knob[kKnobs],trim,cal,gate; Label kl[kKnobs],l1,l2,l3,title,desc,status,hint; ComboBox inSel,preset; TextButton vb[kVoices],mute,byp,setup,meas; ToggleButton gateOn; Meter mi,mo; TooltipWindow tips{this,500}; String measured,message; uint32 msgUntil=0; int voice=0,tick=0; bool allowed=true;
-    static String key(int v,int i){ return "v"+String(v)+".k"+String(i); }
-    void bodyLabel(){ const bool sl=voice==kSL; kl[kBody].setText(sl?kMode[slMode(knob[kBody].getValue()/10)]:kN[kBody],dontSendNotification); knob[kBody].setTooltip(U(sl?kModeTip:kTip[kBody])); }
-    void select(int v){ voice=v; props.setValue("voice",v); A.engine.prm.voice=v; knob[kBody].setRange(0,10,v==kSL?10./3:.05); for(int i=0;i<kKnobs;i++) knob[i].setValue(A.engine.prm.knob[v][i]*10,dontSendNotification); bodyLabel(); desc.setText(U(kV[v].tip),dontSendNotification); repaint(); }
+    PropertiesFile&props; Look look; Audio A; Slider knob[kKnobs],trim,cal,gate,revMix,revDec; Label kl[kKnobs],l1,l2,l3,l4,l5,l6,title,desc,status,hint; ComboBox inSel,preset; TextButton mb[kModes],rb[rev::kTypes],mute,byp,setup,meas; ToggleButton gateOn; Meter mi,mo; TooltipWindow tips{this,500}; String measured,message; uint32 msgUntil=0; int revT=0,tick=0; bool allowed=true;
+    static String key(int i){ return "v3.k"+String(kSlotKey[i]); }
+    void group(TextButton*b,int n,int id,std::function<String(int)> name,std::function<void(int)> f){ for(int i=0;i<n;i++){ btn(b[i],name(i)); b[i].setRadioGroupId(id); b[i].setClickingTogglesState(true); b[i].setConnectedEdges((i?Button::ConnectedOnLeft:0)|(i<n-1?Button::ConnectedOnRight:0)); b[i].setWantsKeyboardFocus(false); TextButton*t=&b[i]; b[i].onClick=[t,f,i]{ if(t->getToggleState()) f(i); }; } }
+    void selectMode(int m){ mb[m].setToggleState(true,dontSendNotification); props.setValue("mode",m); A.engine.prm.mode=m; desc.setText("SL DRIVE   "+U(kM[m].tip),dontSendNotification); }
+    void selectRev(int t){ revT=t; rb[t].setToggleState(true,dontSendNotification); props.setValue("revType",t); A.engine.prm.revType=t; const int k=jmax(1,t); revMix.setValue(A.engine.prm.revMix[k]*100,dontSendNotification); revDec.setValue(A.engine.prm.revDecay[k],dontSendNotification); revDec.updateText(); for(auto*c:{&revMix,&revDec}){ c->setEnabled(t>0); c->setAlpha(t>0?1.f:.4f); } }
     void label(Label&l,const String&t,float h,Colour c,Justification j=Justification::centredLeft,bool b=false){ l.setText(t,dontSendNotification); l.setFont(FontOptions(h,b?Font::bold:Font::plain)); l.setColour(Label::textColourId,c); l.setJustificationType(j); l.setMinimumHorizontalScale(.7f); addAndMakeVisible(l); }
     void btn(TextButton&b,const String&t){ b.setButtonText(t); addAndMakeVisible(b); }
     void lin(Slider&s,const char*k0,double a,double b,double d,const char*suf,std::atomic<float>&p){ s.setSliderStyle(Slider::LinearHorizontal); s.setTextBoxStyle(Slider::TextBoxRight,false,72,24); s.setRange(a,b,.1); s.setTextValueSuffix(suf); s.setDoubleClickReturnValue(true,d); s.setValue(props.getDoubleValue(k0,d),dontSendNotification); p=(float)s.getValue(); String k(k0); s.onValueChange=[this,&s,&p,k]{ p=(float)s.getValue(); props.setValue(k,s.getValue()); }; addAndMakeVisible(s); }
@@ -114,7 +122,7 @@ private:
 };
 class App : public JUCEApplication {
 public:
-    const String getApplicationName() override { return "Omni Drive"; } const String getApplicationVersion() override { return "0.2.0"; } bool moreThanOneInstanceAllowed() override { return false; }
+    const String getApplicationName() override { return "Omni Drive"; } const String getApplicationVersion() override { return "0.3.0"; } bool moreThanOneInstanceAllowed() override { return false; }
     void initialise(const String&) override { PropertiesFile::Options o; o.applicationName="OmniDrive"; o.filenameSuffix="settings"; o.osxLibrarySubFolder="Application Support"; o.folderName="OmniDrive"; o.millisecondsBeforeSaving=1000; props=std::make_unique<PropertiesFile>(o); win=std::make_unique<Win>(*props); }
     void shutdown() override { win.reset(); props.reset(); } void systemRequestedQuit() override { quit(); }
 private:
