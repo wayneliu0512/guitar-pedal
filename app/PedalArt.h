@@ -9,7 +9,8 @@
 #include "Lettering.h"
 namespace art {
 using namespace juce;
-constexpr int W=960,H=664; constexpr float PX=100,PY=66,PW=760,PH=490,PR=26;   // 視窗與外殼
+constexpr int W=960,H=664; constexpr float VX=30,VY=26,VW=900,VH=570;   // 可視範圍：踏板置中，其餘是桌面
+ constexpr float PX=100,PY=66,PW=760,PH=490,PR=26;   // 視窗與外殼
 struct V{ float x,y,z; }; inline V operator*(V a,float k){ return {a.x*k,a.y*k,a.z*k}; } inline V operator+(V a,V b){ return {a.x+b.x,a.y+b.y,a.z+b.z}; }
 inline float dot(V a,V b){ return a.x*b.x+a.y*b.y+a.z*b.z; } inline V norm(V a){ return a*(1/std::sqrt(dot(a,a)+1e-12f)); }
 inline float sat(float x){ return x<0?0:x>1?1:x; } inline float smooth(float a,float b,float x){ x=sat((x-a)/(b-a)); return x*x*(3-2*x); } inline float mix(float a,float b,float t){ return a+(b-a)*t; } inline V mix(V a,V b,float t){ return a*(1-t)+b*t; }
@@ -62,6 +63,14 @@ inline Image stomp(float R,bool down,float S){ const float h=R*1.6f; return shad
     if(r<D){ const float k=r/D; V n=norm(u*(k<.93f?std::pow(k,1.7f)*.95f:1.9f)+V{0,0,1}); const float hz=n.y*.85f+n.x*.5f; float v=.16f+.62f*smooth(.15f,-.75f,hz)+.20f*smooth(.45f,.9f,hz)+.10f*smooth(.25f,-.2f,hz); c=(V{.95f,.98f,1.f}*v+V{1,1,1}*(1.1f*smooth(R*.20f,R*.06f,std::hypot(x+R*.22f,(y+R*.30f)*1.25f))))*(down?.78f:1.f)*smooth(1.03f,.90f,k); }
     return px(c*bound,std::max(bound,sh)); }); }
 
+// 電源撥桿：六角螺帽＋球頭撥桿，往上為開
+inline Image lever(bool on,float S){ const float h=30; return shade((int)(2*h*S),(int)(2*h*S),[=](float X,float Y){ const float x=X/S-h,y=Y/S-h,r=std::hypot(x,y),th=std::atan2(y,x),d=on?-1.f:1.f; const float seg=(float)M_PI/3,q=std::fmod(th+(float)M_PI*2,seg)-seg/2,hx=r*std::cos(q);
+    auto cap=[&](float px0,float py0){ const float L0=17,t=sat((py0*d)/L0),w=mix(3.1f,5.4f,t*t); const float qx=px0,qy=py0-d*L0*t; return std::make_pair(w-std::hypot(qx,qy),w); };
+    float sh=.7f*smooth(15.5f,9,std::hypot(x-2,y-3)); sh=std::max(sh,.55f*smooth(-3,2,cap(x-4,y-5).first)); V c{0,0,0}; float a=0;
+    if(hx<10.6f){ const float f=(std::floor((th+(float)M_PI*2)/seg)+.5f)*seg; V n=norm(V{std::cos(f),std::sin(f),0}*(hx>8.6f?.95f:.03f)+V{0,0,1}); c=chrome(n)*.66f; if(r<6) c=hex(0x15181a); a=smooth(10.6f,9.9f,hx); c=c*(1-.6f*smooth(-2.5f,1.5f,cap(x-2,y-2.5f).first)); }
+    const auto k=cap(x,y); if(k.first>-.5f){ const float t=sat((y*d)/17),e=1-sat(k.first/k.second); V u=norm({x,(y*d>17?y-d*17:0.f)+.001f,0}); V n=norm(u*(e*e*1.5f)+V{0,-d*.15f,1}); const float m=smooth(-.5f,.5f,k.first); c=mix(c*a,chrome(n)*(.75f+.35f*t)+V{1,1,1}*(.35f*std::pow(sat(dot(n,Hv)),24.f)),m); a=std::max(a,m); return px(c,std::max(a,sh)); }
+    return px(c*a,std::max(a,sh)); }); }
+
 // 寶石燈：暗的時候仍看得到鏡片
 inline void lamp(Graphics&g,Point<float> c,Colour on,float v){ const float R=9; auto el=[&](float r,Point<float> o={}){ return Rectangle<float>(2*r,2*r).withCentre(c+o); };
     g.setColour(Colours::black.withAlpha(.5f)); g.fillEllipse(el(R+4.5f,{1.5f,2.5f})); g.setGradientFill(ColourGradient(Colour(0xfff2f4f4),c.x-8,c.y-9,Colour(0xff4b5154),c.x+8,c.y+9,false)); g.fillEllipse(el(R+3.5f)); g.setColour(Colour(0xff0a0c0d)); g.fillEllipse(el(R+.6f));
@@ -73,25 +82,25 @@ inline void glow(Graphics&g,Point<float> c,Colour on,float v,float R){ if(v<=.00
 inline Path wave(float x0,float x1,float y,float amp,int k){ Path p; for(float x=x0;x<=x1;x+=1.f){ const float t=(x-x0)/(x1-x0); const float ph=(x-x0)*.0875f-(float)k*.34f; const float drive=mix(5.f,.35f,smooth(.30f,.58f,t)); float v=std::sin(ph); v=std::tanh(drive*v)/std::tanh(drive); const float env=(t<.42f?1.f:std::exp(-(t-.42f)*3.4f))*smooth(0,.03f,t); const float yy=y-amp*env*v*(1-.085f*(float)k); x==x0?p.startNewSubPath(x,yy):p.lineTo(x,yy); } return p; }
 
 // 插頭與導線
-inline void cable(Graphics&g,bool left,float y){ const float e=left?PX:PX+PW, s=left?-1.f:1.f; Path p; p.startNewSubPath(e+s*58,y); p.cubicTo(e+s*92,y,e+s*84,y+70,e+s*(left?74.f:70.f),y+150); p.cubicTo(e+s*60,y+230,e+s*108,y+260,e+s*130,y+330); p.cubicTo(e+s*152,y+400,e+s*150,y+520,e+s*190,y+1400);
+inline void cable(Graphics&g,bool left,float y){ const float e=left?PX:PX+PW, s=left?-1.f:1.f; Path p; p.startNewSubPath(e+s*40,y); p.cubicTo(e+s*68,y,e+s*67,y+34,e+s*60,y+92); p.cubicTo(e+s*50,y+170,e+s*(left?44.f:50.f),y+215,e+s*(left?66.f:58.f),y+330); p.cubicTo(e+s*80,y+400,e+s*84,y+520,e+s*120,y+1400);
     { Graphics::ScopedSaveState ss(g); g.addTransform(AffineTransform::translation(9,13)); for(int i=0;i<4;i++){ g.setColour(Colours::black.withAlpha(.16f)); g.strokePath(p,PathStrokeType(20.f-4*(float)i)); } }
     const float w[]={12,10,7,3.5f,1.2f}; const uint32 cc[]={0xff070708,0xff131315,0xff1f1f22,0xff35353a,0x66a8a8b0}; for(int i=0;i<5;i++){ Graphics::ScopedSaveState ss(g); g.addTransform(AffineTransform::translation(-.45f*(float)i,-.3f*(float)i)); g.setColour(Colour(cc[i])); g.strokePath(p,PathStrokeType(w[i])); }
     auto cyl=[&](float a,float b,float r,uint32 hi,uint32 mid,uint32 lo){ const float x0=jmin(e+s*a,e+s*b); ColourGradient q(Colour(lo),0,y-r,Colour(lo),0,y+r,false); q.addColour(.16,Colour(mid)); q.addColour(.30,Colour(hi)); q.addColour(.46,Colour(mid)); q.addColour(.80,Colour(lo)); g.setGradientFill(q); g.fillRoundedRectangle(x0,y-r,std::fabs(b-a),2*r,2.5f); };
-    g.setColour(Colours::black.withAlpha(.45f)); g.fillRoundedRectangle(jmin(e+s*2,e+s*62)+6,y-8,58,32,8); cyl(0,7,17,0xfff6f6f2,0xff8b9092,0xff26292b); cyl(7,46,13,0xfffbf8ee,0xff9a9c98,0xff2b2d2e); cyl(20,23,13.4f,0xff6a6a66,0xff3c3c3a,0xff111111); cyl(46,62,8.5f,0xff4a4a4e,0xff202023,0xff070707); }
+    g.setColour(Colours::black.withAlpha(.45f)); g.fillRoundedRectangle(jmin(e+s*2,e+s*46)+6,y-8,42,32,8); cyl(0,7,17,0xfff6f6f2,0xff8b9092,0xff26292b); cyl(7,34,13,0xfffbf8ee,0xff9a9c98,0xff2b2d2e); cyl(17,20,13.4f,0xff6a6a66,0xff3c3c3a,0xff111111); cyl(34,47,8.5f,0xff4a4a4e,0xff202023,0xff070707); }
 // 面板字樣（外框繪製，不需安裝字型）。just：0 靠左、.5 置中、1 靠右
 template<int N> Path lettering(const Glyph(&set)[N],const String&t,float x,float y,float size,float just=0,float track=0){ Path p; float w=0; for(auto c:t) for(auto&q:set) if((juce_wchar)q.c==c){ if(*q.d){ Path o=Drawable::parseSVGPath(q.d); p.addPath(o,AffineTransform::translation(w,0)); } w+=(float)q.w+track*1000; break; } w-=track*1000; p.setUsingNonZeroWinding(true); p.applyTransform(AffineTransform::scale(size/1000).translated(x-just*w*size/1000,y)); return p; }
 const Colour cream(0xffeee2c4), amber(0xffffa53a), mint(0xff7df0d8);
 inline void silk(Graphics&g,const Path&p,Colour c=cream,float a=.92f){ g.setColour(Colours::black.withAlpha(.35f*a)); g.fillPath(p,AffineTransform::translation(.5f,.8f)); g.setColour(c.withAlpha(a)); g.fillPath(p); }
 
 // 各元件在設計座標上的位置
-constexpr float KY=216, KR=38, kKX[]={177,304,431,646,772}, SY=476, SX[]={228,744}, TX[]={398,566}, LY=408, WY=340;
+constexpr float PWX=792, PWY=112, KY=216, KR=38, kKX[]={177,304,431,646,772}, SY=476, SX[]={228,744}, TX[]={398,566}, LY=408, WY=340;
 constexpr float kA0=-2.36f, kA1=2.36f;
 inline void screw(Graphics&g,float x,float y,float a){ const Rectangle<float> r=Rectangle<float>(15,15).withCentre({x,y}); g.setColour(Colours::black.withAlpha(.45f)); g.fillEllipse(r.expanded(1.5f).translated(1,1.6f)); g.setGradientFill(ColourGradient(Colour(0xffe9ebea),x-5,y-6,Colour(0xff5a6062),x+5,y+6,false)); g.fillEllipse(r); g.setColour(Colour(0xff1c2022)); for(float q:{a,a+1.5708f}) g.drawLine({Point<float>(x-std::cos(q)*4.2f,y-std::sin(q)*4.2f),Point<float>(x+std::cos(q)*4.2f,y+std::sin(q)*4.2f)},1.7f); g.setColour(Colours::white.withAlpha(.5f)); g.drawEllipse(r.reduced(.6f),.6f); }
 // 不會動的部分：導線、螺絲、印刷
 inline void print(Graphics&g){
     cable(g,false,300); cable(g,true,300);
     screw(g,PX+24,PY+24,.5f); screw(g,PX+PW-24,PY+24,1.1f); screw(g,PX+24,PY+PH-24,.2f); screw(g,PX+PW-24,PY+PH-24,.8f);
-    silk(g,lettering(kLogo,"Omni Drive",146,122,50)); silk(g,lettering(kSilk,"OVERDRIVE & REVERB",PX+PW-46,112,14,1,.12f),cream,.75f);
+    silk(g,lettering(kLogo,"Omni Drive",146,122,50)); silk(g,lettering(kSilk,"OVERDRIVE & REVERB",424,121,13,0,.12f),cream,.75f); silk(g,lettering(kSilk,"POWER",PWX-20,PWY+5,13,1,.10f),cream,.85f);
     const char*n[]={"DRIVE","TONE","LEVEL","MIX","LENGTH"};
     for(int i=0;i<5;i++){ for(int k=0;k<=10;k++){ const float a=kA0+(kA1-kA0)*(float)k/10; const Point<float> c(kKX[i],KY),q(std::sin(a),-std::cos(a)); g.setColour(cream.withAlpha(.9f)); g.drawLine({c+q*(KR+5),c+q*(KR+(k%5?9.f:11.f))},k%5?1.1f:1.8f); if(i<3||k%5==0){ const auto t=c+q*(KR+18.5f); silk(g,lettering(kSilk,String(k),t.x,t.y+3.6f,10.5f,.5f),cream,.8f); } } silk(g,lettering(kSilk,n[i],kKX[i],KY+KR+31,16,.5f,.06f)); }
     g.setColour(cream.withAlpha(.28f)); g.drawLine(539,160,539,286,1.2f);
